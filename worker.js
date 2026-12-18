@@ -9,7 +9,7 @@ let BOT_TOKEN = "";
 let CHANNEL_ID = "";
 let CHANNEL_URL = "";
 
-const TOOLS = [
+const DEFAULT_TOOLS = [
   {
     key: "honeygain",
     name: "Honeygain",
@@ -221,7 +221,7 @@ const WELCOME = `<b>Pirlo Store</b> — 9 أدوات للربح من الإنت�
 
 اختار أداة من الزرار تحت، أو اكتب اسمها.`;
 
-const WARN = `<b>قبل أي فلوس — خد بالك</b>
+const DEFAULT_WARN = `<b>قبل أي فلوس — خد بالك</b>
 
 • أي حد يطلب منك كلمات الاسترداد أو المفتاح الخاص: ده نصب. مفيش بوت ولا تطبيق محترم بيحتاج الكلمات السرية بتاعت محفظتك.
 • أي حاجة بتقولك ادفع عشان تفتح السحب، أو فعّل حسابك بمبلغ عشان تستلم أرباحك: نصب. السحب الحقيقي مش بيتدفع.
@@ -236,18 +236,128 @@ const FALLBACK = `مش متأكد إني فهمت قصدك. اكتب اسم ال
 
 مفيش ربح مضمون في أي أداة، وكل حاجة هنا بتشرح الواقع مش بتبيع وهم.`;
 
-function mainKeyboard() {
+const ADMIN_USERNAME = "pirlo_vip1";
+const DEFAULT_HERO = "https://pirlostore.github.io/assets/hero.jpg";
+
+let CONTENT = { tools: DEFAULT_TOOLS, warn: DEFAULT_WARN, hero: DEFAULT_HERO };
+let STORE = null;
+
+async function getJSON(key, fallback) {
+  if (!STORE) return fallback;
+  try {
+    const raw = await STORE.get(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+async function putJSON(key, value) {
+  if (!STORE) return;
+  try {
+    await STORE.put(key, JSON.stringify(value));
+  } catch (e) {}
+}
+
+async function loadContent() {
+  const c = await getJSON("content", null);
+  if (c && c.tools) {
+    CONTENT = { tools: c.tools, warn: c.warn || DEFAULT_WARN, hero: c.hero || DEFAULT_HERO };
+    return CONTENT;
+  }
+  CONTENT = { tools: DEFAULT_TOOLS, warn: DEFAULT_WARN, hero: DEFAULT_HERO };
+  await putJSON("content", CONTENT);
+  return CONTENT;
+}
+
+async function saveContent() {
+  await putJSON("content", CONTENT);
+}
+
+async function getState(chatId) {
+  return await getJSON("pstate:" + chatId, null);
+}
+
+async function setState(chatId, state) {
+  if (!state) {
+    if (STORE) { try { await STORE.delete("pstate:" + chatId); } catch (e) {} }
+    return;
+  }
+  await putJSON("pstate:" + chatId, state);
+}
+
+async function trackUser(from) {
+  if (!from || !from.id) return;
+  const key = "user:" + from.id;
+  const existing = await getJSON(key, null);
+  if (existing) return;
+  await putJSON(key, { id: from.id, username: from.username || "", name: from.first_name || "", ts: Date.now() });
+}
+
+async function listUsers() {
+  if (!STORE) return [];
+  try {
+    const out = [];
+    let cursor = undefined;
+    for (let i = 0; i < 10; i++) {
+      const page = await STORE.list({ prefix: "user:", cursor });
+      for (const k of page.keys) out.push(k.name);
+      if (page.list_complete) break;
+      cursor = page.cursor;
+    }
+    return out;
+  } catch (e) {
+    return [];
+  }
+}
+
+async function adminId() {
+  const v = await getJSON("admin_id", null);
+  return v && v.id ? String(v.id) : "";
+}
+
+async function isAdminReadOnly(from) {
+  const pinned = await adminId();
+  if (pinned) return String(from.id) === pinned;
+  return String(from.username || "").toLowerCase() === ADMIN_USERNAME;
+}
+
+async function isAdmin(from) {
+  if (!from) return false;
+  const pinned = await adminId();
+  if (pinned) return String(from.id) === pinned;
+  const uname = String(from.username || "").toLowerCase();
+  if (uname && uname === ADMIN_USERNAME) {
+    await putJSON("admin_id", { id: from.id, username: uname, ts: Date.now() });
+    return true;
+  }
+  return false;
+}
+
+function toolKeyFrom(label) {
+  const base = String(label).toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 12);
+  const stamp = String(Date.now()).slice(-5);
+  return (base || "tool") + stamp;
+}
+
+
+function mainKeyboard(admin) {
   const rows = [];
-  for (let i = 0; i < TOOLS.length; i += 2) {
-    const row = [{ text: TOOLS[i].label, callback_data: "t:" + TOOLS[i].key }];
-    if (TOOLS[i + 1]) row.push({ text: TOOLS[i + 1].label, callback_data: "t:" + TOOLS[i + 1].key });
+  for (let i = 0; i < CONTENT.tools.length; i += 2) {
+    const row = [{ text: CONTENT.tools[i].label, callback_data: "t:" + CONTENT.tools[i].key }];
+    if (CONTENT.tools[i + 1]) row.push({ text: CONTENT.tools[i + 1].label, callback_data: "t:" + CONTENT.tools[i + 1].key });
     rows.push(row);
   }
   rows.push([
     { text: "🌐 الموقع", url: SITE },
     { text: "⚠️ خد بالك", callback_data: "warn" },
   ]);
-  rows.push([{ text: "💬 كلم صاحب الصفحة", url: CONTACT }]);
+  rows.push([
+    { text: "💬 كلم صاحب الصفحة", url: CONTACT },
+    { text: "🖼 صورة الصفحة", callback_data: "hero" },
+  ]);
+  if (admin) rows.push([{ text: "⚙️ لوحة التحكم", callback_data: "adm:home" }]);
   return { inline_keyboard: rows };
 }
 
@@ -275,7 +385,7 @@ function findTool(text) {
     "3commas": "3commas", "3 commas": "3commas", "ثري كوماز": "3commas", "تداول": "3commas", "بوت تداول": "3commas",
   };
   for (const k of Object.keys(map)) {
-    if (s.includes(k)) return TOOLS.find((t) => t.key === map[k]);
+    if (s.includes(k)) return CONTENT.tools.find((t) => t.key === map[k]);
   }
   return undefined;
 }
@@ -289,6 +399,201 @@ async function tg(method, payload) {
   return await r.json();
 }
 
+
+function adminPanelText() {
+  return "<b>⚙️ لوحة التحكم</b>\n\nعدد الأدوات: <b>" + CONTENT.tools.length + "</b>\nنص «خد بالك»: " +
+    (CONTENT.warn ? "متسجل ✅" : "فاضي") + "\nصورة الصفحة: " + (CONTENT.hero ? "متسجلة ✅" : "فاضية");
+}
+
+function adminHomeKB() {
+  return {
+    inline_keyboard: [
+      [{ text: "🛠 الأدوات (" + CONTENT.tools.length + ")", callback_data: "adm:tools" }],
+      [{ text: "⚠️ نص خد بالك", callback_data: "adm:warn" }, { text: "🖼 صورة الصفحة", callback_data: "adm:hero" }],
+      [{ text: "📣 إذاعة للكل", callback_data: "adm:bc" }, { text: "👥 المستخدمين", callback_data: "adm:users" }],
+      [{ text: "🏠 القائمة", callback_data: "back" }],
+    ],
+  };
+}
+
+function adminToolsKB() {
+  const rows = CONTENT.tools.map((t) => [{ text: t.label, callback_data: "adm:tool:" + t.key }]);
+  rows.push([{ text: "➕ أداة جديدة", callback_data: "adm:addtool" }]);
+  rows.push([{ text: "↩️ لوحة التحكم", callback_data: "adm:home" }]);
+  return { inline_keyboard: rows };
+}
+
+function adminToolKB(key) {
+  return {
+    inline_keyboard: [
+      [{ text: "✏️ الاسم", callback_data: "adm:f:" + key + ":label" }, { text: "✏️ النص", callback_data: "adm:f:" + key + ":body" }],
+      [{ text: "🔗 اللينك", callback_data: "adm:f:" + key + ":link" }],
+      [{ text: "⬆️ فوق", callback_data: "adm:up:" + key }, { text: "🗑 حذف", callback_data: "adm:del:" + key }],
+      [{ text: "↩️ الأدوات", callback_data: "adm:tools" }],
+    ],
+  };
+}
+
+async function adminCallback(cq, data, chatId, msgId) {
+  const edit = async (text, kb) => {
+    await tg("editMessageText", {
+      chat_id: chatId, message_id: msgId, text, parse_mode: "HTML",
+      reply_markup: kb, disable_web_page_preview: true,
+    });
+  };
+
+  if (data === "adm:home") {
+    await edit(adminPanelText(), adminHomeKB());
+    return;
+  }
+  if (data === "adm:users") {
+    const users = await listUsers();
+    await edit("👥 عدد المستخدمين: <b>" + users.length + "</b>", adminHomeKB());
+    return;
+  }
+  if (data === "adm:tools") {
+    await edit("<b>🛠 الأدوات</b>\n\nاختار أداة تعدلها، أو ضيف أداة جديدة.", adminToolsKB());
+    return;
+  }
+  if (data === "adm:addtool") {
+    await setState(chatId, { mode: "addtool", step: "label" });
+    await edit("➕ اكتب <b>اسم الأداة</b> زي ما هيظهر في الزرار.", { inline_keyboard: [[{ text: "إلغاء", callback_data: "adm:tools" }]] });
+    return;
+  }
+  if (data === "adm:warn") {
+    await setState(chatId, { mode: "editwarn" });
+    await edit("⚠️ اكتب <b>نص «خد بالك»</b> الجديد كامل.", { inline_keyboard: [[{ text: "إلغاء", callback_data: "adm:home" }]] });
+    return;
+  }
+  if (data === "adm:hero") {
+    await setState(chatId, { mode: "edithero" });
+    await edit("🖼 ابعت <b>لينك صورة</b> الصفحة (أو ارفع صورة هنا وهنستخدمها لاحقاً).", { inline_keyboard: [[{ text: "إلغاء", callback_data: "adm:home" }]] });
+    return;
+  }
+  if (data === "adm:bc") {
+    await setState(chatId, { mode: "broadcast" });
+    await edit("📣 اكتب الرسالة اللي تتبعت لكل المستخدمين زي ما هي.", { inline_keyboard: [[{ text: "إلغاء", callback_data: "adm:home" }]] });
+    return;
+  }
+  if (data.indexOf("adm:tool:") === 0) {
+    const key = data.slice(9);
+    const t = CONTENT.tools.find((x) => x.key === key);
+    if (!t) { await edit("<b>🛠 الأدوات</b>", adminToolsKB()); return; }
+    await edit("<b>" + t.label + "</b>\n\n" + String(t.body).slice(0, 300) + (String(t.body).length > 300 ? "…" : "") + "\n\nاللينك: " + (t.link || "مفيش"), adminToolKB(key));
+    return;
+  }
+  if (data.indexOf("adm:f:") === 0) {
+    const parts = data.slice(6).split(":");
+    const key = parts[0], field = parts[1];
+    const t = CONTENT.tools.find((x) => x.key === key);
+    if (!t) { await edit("<b>🛠 الأدوات</b>", adminToolsKB()); return; }
+    await setState(chatId, { mode: "edittool", key, field });
+    const names = { label: "الاسم", body: "النص", link: "اللينك" };
+    await edit("✏️ اكتب " + names[field] + " الجديد.\n(اكتب <code>-</code> لو عايز تسيبه زي ما هو.)", { inline_keyboard: [[{ text: "إلغاء", callback_data: "adm:tool:" + key }]] });
+    return;
+  }
+  if (data.indexOf("adm:del:") === 0) {
+    const key = data.slice(8);
+    const before = CONTENT.tools.length;
+    CONTENT.tools = CONTENT.tools.filter((x) => x.key !== key);
+    await saveContent();
+    await edit("اتحذف. الأدوات بقت " + CONTENT.tools.length + " من " + before + ".", adminToolsKB());
+    return;
+  }
+  if (data.indexOf("adm:up:") === 0) {
+    const key = data.slice(7);
+    const i = CONTENT.tools.findIndex((x) => x.key === key);
+    if (i > 0) {
+      const tmp = CONTENT.tools[i - 1];
+      CONTENT.tools[i - 1] = CONTENT.tools[i];
+      CONTENT.tools[i] = tmp;
+      await saveContent();
+    }
+    await edit("<b>🛠 الأدوات</b>\n\nاتظبط الترتيب ✅", adminToolsKB());
+    return;
+  }
+  await edit(adminPanelText(), adminHomeKB());
+}
+
+async function adminText(m, st, chatId) {
+  const text = String(m.text).trim();
+  const send = async (t, kb) => {
+    await tg("sendMessage", { chat_id: chatId, text: t, parse_mode: "HTML", reply_markup: kb, disable_web_page_preview: true });
+  };
+
+  if (st.mode === "broadcast") {
+    await setState(chatId, null);
+    const users = await listUsers();
+    let sent = 0;
+    for (const k of users) {
+      const r = await tg("sendMessage", { chat_id: k.slice(5), text, disable_web_page_preview: true });
+      if (r && r.ok) sent++;
+    }
+    await send("📣 اتبعتت لـ " + sent + " من " + users.length + ".", adminHomeKB());
+    return;
+  }
+
+  if (st.mode === "editwarn") {
+    CONTENT.warn = text;
+    await saveContent();
+    await setState(chatId, null);
+    await send("✅ اتحدث نص «خد بالك».", adminHomeKB());
+    return;
+  }
+
+  if (st.mode === "edithero") {
+    CONTENT.hero = text;
+    await saveContent();
+    await setState(chatId, null);
+    await send("✅ اتحدثت صورة الصفحة.", adminHomeKB());
+    return;
+  }
+
+  if (st.mode === "addtool") {
+    if (st.step === "label") {
+      await setState(chatId, { mode: "addtool", step: "body", label: text });
+      await send("تمام. دلوقتي اكتب <b>نص الأداة</b> كامل.", { inline_keyboard: [[{ text: "إلغاء", callback_data: "adm:tools" }]] });
+      return;
+    }
+    if (st.step === "body") {
+      await setState(chatId, { mode: "addtool", step: "link", label: st.label, body: text });
+      await send("آخر حاجة: <b>لينك الأداة</b>، أو اكتب <code>-</code> لو مفيش.", { inline_keyboard: [[{ text: "إلغاء", callback_data: "adm:tools" }]] });
+      return;
+    }
+    const link = text === "-" ? "" : text;
+    CONTENT.tools.push({
+      key: toolKeyFrom(st.label),
+      name: st.label,
+      label: st.label,
+      cat: "",
+      body: st.body,
+      link,
+      linkLabel: link ? "افتح الأداة" : "",
+    });
+    await saveContent();
+    await setState(chatId, null);
+    await send("✅ اتضافت: <b>" + st.label + "</b>\nالأدوات بقت " + CONTENT.tools.length + ".", adminToolsKB());
+    return;
+  }
+
+  if (st.mode === "edittool") {
+    const t = CONTENT.tools.find((x) => x.key === st.key);
+    await setState(chatId, null);
+    if (!t) { await send("الأداة مش موجودة.", adminToolsKB()); return; }
+    if (text !== "-") {
+      if (st.field === "label") t.label = text;
+      if (st.field === "body") t.body = text;
+      if (st.field === "link") t.link = text === "-" ? "" : text;
+      await saveContent();
+    }
+    await send("✅ اتعدلت.", adminToolKB(st.key));
+    return;
+  }
+
+  await setState(chatId, null);
+  await send(adminPanelText(), adminHomeKB());
+}
+
 async function onUpdate(u) {
   if (u.callback_query) {
     const cq = u.callback_query;
@@ -297,7 +602,9 @@ async function onUpdate(u) {
     const msgId = cq.message?.message_id;
     if (!chatId) return;
 
-    const cqMember = await isMember(cq.from && cq.from.id);
+    const cqAdmin = await isAdmin(cq.from);
+    await loadContent();
+    const cqMember = cqAdmin || (await isMember(cq.from && cq.from.id));
 
     if (data === "check") {
       await tg("answerCallbackQuery", {
@@ -308,7 +615,7 @@ async function onUpdate(u) {
       if (cqMember) {
         await tg("editMessageText", {
           chat_id: chatId, message_id: msgId, text: WELCOME,
-          parse_mode: "HTML", reply_markup: mainKeyboard(),
+          parse_mode: "HTML", reply_markup: mainKeyboard(admin),
           disable_web_page_preview: true,
         });
       }
@@ -328,7 +635,7 @@ async function onUpdate(u) {
       await tg("answerCallbackQuery", { callback_query_id: cq.id });
       await tg("editMessageText", {
         chat_id: chatId, message_id: msgId, text: WELCOME,
-        parse_mode: "HTML", reply_markup: mainKeyboard(),
+        parse_mode: "HTML", reply_markup: mainKeyboard(admin),
         disable_web_page_preview: true,
       });
       return;
@@ -336,14 +643,14 @@ async function onUpdate(u) {
     if (data === "warn") {
       await tg("answerCallbackQuery", { callback_query_id: cq.id });
       await tg("editMessageText", {
-        chat_id: chatId, message_id: msgId, text: WARN,
-        parse_mode: "HTML", reply_markup: mainKeyboard(),
+        chat_id: chatId, message_id: msgId, text: CONTENT.warn,
+        parse_mode: "HTML", reply_markup: mainKeyboard(admin),
         disable_web_page_preview: true,
       });
       return;
     }
     if (data.startsWith("t:")) {
-      const t = TOOLS.find((x) => x.key === data.slice(2));
+      const t = CONTENT.tools.find((x) => x.key === data.slice(2));
       await tg("answerCallbackQuery", { callback_query_id: cq.id });
       if (!t) return;
       await tg("editMessageText", {
@@ -353,6 +660,30 @@ async function onUpdate(u) {
       });
       return;
     }
+    if (data === "hero") {
+      await tg("answerCallbackQuery", { callback_query_id: cq.id });
+      await tg("sendPhoto", {
+        chat_id: chatId, photo: CONTENT.hero,
+        caption: "<b>Pirlo Store</b> — الصفحة كلها هنا: " + SITE,
+        parse_mode: "HTML", reply_markup: mainKeyboard(cqAdmin),
+      });
+      return;
+    }
+
+    if (data.indexOf("adm:") === 0) {
+      await tg("answerCallbackQuery", { callback_query_id: cq.id });
+      if (!cqAdmin) {
+        await tg("editMessageText", {
+          chat_id: chatId, message_id: msgId, text: WELCOME,
+          parse_mode: "HTML", reply_markup: mainKeyboard(false),
+          disable_web_page_preview: true,
+        });
+        return;
+      }
+      await adminCallback(cq, data, chatId, msgId);
+      return;
+    }
+
     await tg("answerCallbackQuery", { callback_query_id: cq.id });
     return;
   }
@@ -363,7 +694,19 @@ async function onUpdate(u) {
   const text = String(m.text).trim();
   const cmd = text.split(/\s+/)[0].toLowerCase().replace(/@.*$/, "");
 
-  const member = await isMember(m.from && m.from.id);
+  await trackUser(m.from);
+  const admin = await isAdmin(m.from);
+  await loadContent();
+
+  if (admin) {
+    const st = await getState(chatId);
+    if (st) {
+      await adminText(m, st, chatId);
+      return;
+    }
+  }
+
+  const member = admin || (await isMember(m.from && m.from.id));
   if (!member) {
     await tg("sendMessage", {
       chat_id: chatId, text: GATE_TEXT,
@@ -372,10 +715,25 @@ async function onUpdate(u) {
     return;
   }
 
+  if (cmd === "/admin" || cmd === "/panel") {
+    if (!admin) {
+      await tg("sendMessage", {
+        chat_id: chatId, text: WELCOME, parse_mode: "HTML",
+        reply_markup: mainKeyboard(false), disable_web_page_preview: true,
+      });
+      return;
+    }
+    await tg("sendMessage", {
+      chat_id: chatId, text: adminPanelText(), parse_mode: "HTML",
+      reply_markup: adminHomeKB(), disable_web_page_preview: true,
+    });
+    return;
+  }
+
   if (cmd === "/start" || cmd === "/help" || cmd === "/tools") {
     await tg("sendMessage", {
       chat_id: chatId, text: WELCOME, parse_mode: "HTML",
-      reply_markup: mainKeyboard(), disable_web_page_preview: true,
+      reply_markup: mainKeyboard(admin), disable_web_page_preview: true,
     });
     return;
   }
@@ -389,8 +747,8 @@ async function onUpdate(u) {
   }
   if (cmd === "/warn" || cmd === "/warning") {
     await tg("sendMessage", {
-      chat_id: chatId, text: WARN, parse_mode: "HTML",
-      reply_markup: mainKeyboard(), disable_web_page_preview: true,
+      chat_id: chatId, text: CONTENT.warn, parse_mode: "HTML",
+      reply_markup: mainKeyboard(admin), disable_web_page_preview: true,
     });
     return;
   }
@@ -405,13 +763,14 @@ async function onUpdate(u) {
   }
   await tg("sendMessage", {
     chat_id: chatId, text: FALLBACK,
-    reply_markup: mainKeyboard(), disable_web_page_preview: true,
+    reply_markup: mainKeyboard(admin), disable_web_page_preview: true,
   });
 }
 
 async function handle(req, env) {
   BOT_TOKEN = (env && env.BOT_TOKEN) || "";
   CHANNEL_ID = (env && env.CHANNEL_ID) || "";
+  STORE = (env && env.CONTENT) || null;
   CHANNEL_URL = (env && env.CHANNEL_URL) || "";
   const url = new URL(req.url);
 
@@ -452,7 +811,17 @@ async function handle(req, env) {
         join_link: await channelLink(),
       };
     }
-    return Response.json({ ok: true, me: me.result, webhook: hook, commands: cmds, gate: gate });
+    const probeUser = url.searchParams.get("probe_user");
+    const probeName = url.searchParams.get("probe_username") || "";
+    let probe = null;
+    if (probeUser) {
+      const fake = { id: Number(probeUser), username: probeName };
+      probe = { user: fake.id, username: probeName, admin: await isAdminReadOnly(fake) };
+    }
+    return Response.json({
+      ok: true, me: me.result, webhook: hook, commands: cmds, gate: gate,
+      kv: !!STORE, admin_id: (await adminId()) || null, tools: CONTENT.tools.length, probe,
+    });
   }
 
   if (url.pathname === "/" || url.pathname === "/health") {
