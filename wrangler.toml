@@ -1,4 +1,6 @@
 name = "pirlostore-bot"
 main = "worker.js"
 compatibility_date = "2026-12-01"
-# deployed from GitHub via Workers Builds
+
+[vars]
+CHANNEL_ID = "@Pirlo555B"
