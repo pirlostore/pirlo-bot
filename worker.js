@@ -11,7 +11,7 @@ const TOOLS = [
   {
     key: "honeygain",
     name: "Honeygain",
-    label: "Honeygain · مشاركة نت",
+    label: "📶 Honeygain",
     cat: "مشاركة النت",
     body: `<b>Honeygain — مشاركة نت</b>
 
@@ -28,7 +28,7 @@ const TOOLS = [
   {
     key: "pawns",
     name: "Pawns.app",
-    label: "Pawns.app · نت واستبيانات",
+    label: "📡 Pawns.app",
     cat: "مشاركة النت",
     body: `<b>Pawns.app — مشاركة نت واستبيانات</b>
 
@@ -45,7 +45,7 @@ const TOOLS = [
   {
     key: "freecash",
     name: "Freecash",
-    label: "Freecash · مهام وألعاب",
+    label: "🎮 Freecash",
     cat: "مهام وألعاب بمقابل",
     body: `<b>Freecash — مهام وألعاب واستبيانات</b>
 
@@ -62,7 +62,7 @@ const TOOLS = [
   {
     key: "timebucks",
     name: "TimeBucks",
-    label: "TimeBucks · مهام صغيرة",
+    label: "⏱️ TimeBucks",
     cat: "مهام وألعاب بمقابل",
     body: `<b>TimeBucks — مهام صغيرة</b>
 
@@ -79,7 +79,7 @@ const TOOLS = [
   {
     key: "gemgala",
     name: "Gemgala",
-    label: "Gemgala · ألعاب وجيمز",
+    label: "🕹️ Gemgala",
     cat: "مهام وألعاب بمقابل",
     body: `<b>Gemgala — تطبيق بارتي وألعاب</b>
 
@@ -96,7 +96,7 @@ const TOOLS = [
   {
     key: "hifami",
     name: "HiFami",
-    label: "HiFami · ألعاب اجتماعية",
+    label: "🎲 HiFami",
     cat: "مهام وألعاب بمقابل",
     body: `<b>HiFami — ألعاب بارتي اجتماعية</b>
 
@@ -113,7 +113,7 @@ const TOOLS = [
   {
     key: "blum",
     name: "Blum",
-    label: "Blum · بوت تيليجرام",
+    label: "🪙 Blum",
     cat: "بوتات على تيليجرام",
     body: `<b>Blum — ميني أب جوه تيليجرام</b>
 
@@ -130,7 +130,7 @@ const TOOLS = [
   {
     key: "hamster",
     name: "Hamster Kombat",
-    label: "Hamster Kombat · بوت",
+    label: "🐹 Hamster",
     cat: "بوتات على تيليجرام",
     body: `<b>Hamster Kombat — لعبة جوه تيليجرام</b>
 
@@ -147,7 +147,7 @@ const TOOLS = [
   {
     key: "3commas",
     name: "3Commas",
-    label: "3Commas · تداول آلي",
+    label: "🤖 3Commas",
     cat: "أدوات تداول آلي",
     body: `<b>3Commas — تداول آلي</b>
 
@@ -163,11 +163,11 @@ const TOOLS = [
   },
 ];
 
-const WELCOME = `<b>Pirlo Store</b> — 9 أدوات للربح من الإنترنت
+const WELCOME = `<b>Pirlo Store</b> — 9 أدوات للربح من الإنترنت 💼
 
 أهلاً بيك 👋 أنا مساعد الصفحة. لكل أداة هقولك 3 حاجات: بتعمل إيه، الفلوس بتوصل منها إزاي، والواقع وخطرها.
 
-مفيش أرقام أرباح ولا وعود هنا. الدفع بيحصل فعلًا في بعض الأدوات، بس ناس كتير بتقول إن السحب اتأخر أو اترفض.
+مفيش أرقام أرباح ولا وعود هنا 🚫 الدفع بيحصل فعلًا في بعض الأدوات، بس ناس كتير بتقول إن السحب اتأخر أو اترفض.
 
 اختار أداة من الزرار تحت، أو اكتب اسمها.`;
 
@@ -194,10 +194,10 @@ function mainKeyboard() {
     rows.push(row);
   }
   rows.push([
-    { text: "الموقع", url: SITE },
-    { text: "خد بالك", callback_data: "warn" },
+    { text: "🌐 الموقع", url: SITE },
+    { text: "⚠️ خد بالك", callback_data: "warn" },
   ]);
-  rows.push([{ text: "كلم صاحب الصفحة", url: CONTACT }]);
+  rows.push([{ text: "💬 كلم صاحب الصفحة", url: CONTACT }]);
   return { inline_keyboard: rows };
 }
 
@@ -205,8 +205,8 @@ function toolKeyboard(t) {
   const rows = [];
   if (t.link) rows.push([{ text: t.linkLabel + " ↗", url: t.link }]);
   rows.push([
-    { text: "الموقع", url: SITE },
-    { text: "رجوع للقائمة", callback_data: "back" },
+    { text: "🌐 الموقع", url: SITE },
+    { text: "↩️ رجوع", callback_data: "back" },
   ]);
   return { inline_keyboard: rows };
 }
