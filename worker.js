@@ -436,13 +436,16 @@ async function handle(req, env) {
     let gate = null;
     if (CHANNEL_ID) {
       const chat = await tg("getChat", { chat_id: CHANNEL_ID });
-      const probe = await tg("getChatMember", { chat_id: CHANNEL_ID, user_id: 1234567890 });
+      const probeUser = Number(url.searchParams.get("user") || 1234567890);
+      const probe = await tg("getChatMember", { chat_id: CHANNEL_ID, user_id: probeUser });
       gate = {
         channel_id: CHANNEL_ID,
         chat_ok: !!(chat && chat.ok),
         chat_title: chat && chat.result && chat.result.title,
         chat_username: chat && chat.result && chat.result.username,
         chat_error: chat && chat.description,
+        probe_user: probeUser,
+        probe_member: await isMember(probeUser),
         probe_ok: !!(probe && probe.ok),
         probe_status: probe && probe.result && probe.result.status,
         probe_error: probe && probe.description,
