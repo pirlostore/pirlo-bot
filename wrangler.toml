@@ -4,3 +4,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 CHANNEL_ID = "@Pirlo555B"
+
+[[kv_namespaces]]
+binding = "CONTENT"
+id = "ded4544f34784ef2bcbc508a512151ef"
