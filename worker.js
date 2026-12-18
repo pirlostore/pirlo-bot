@@ -6,6 +6,8 @@ const SITE = "https://pirlostore.github.io/";
 const CONTACT = "https://t.me/pirlo_vip1";
 const SETUP_KEY = "pirlo_setup_9f2c1a7b";
 let BOT_TOKEN = "";
+let CHANNEL_ID = "";
+let CHANNEL_URL = "";
 
 const TOOLS = [
   {
@@ -163,6 +165,54 @@ const TOOLS = [
   },
 ];
 
+
+const GATE_TEXT = `قبل ما نبدأ، اشترك في قناتي على تيليجرام الأول 📣
+
+القناة فيها كل جديد عن الأدوات، ولما تنزل أداة جديدة بتلاقيها هناك قبل أي حد.
+
+اشترك من الزرار تحت، وبعدها اضغط «تحققت» 👇`;
+
+let CHANNEL_LINK_CACHE = "";
+
+async function channelLink() {
+  if (CHANNEL_URL) return CHANNEL_URL;
+  if (CHANNEL_ID && CHANNEL_ID.charAt(0) === "@") return "https://t.me/" + CHANNEL_ID.slice(1);
+  if (CHANNEL_LINK_CACHE) return CHANNEL_LINK_CACHE;
+  if (!CHANNEL_ID) return "";
+  try {
+    const r = await tg("getChat", { chat_id: CHANNEL_ID });
+    if (r && r.ok && r.result) {
+      const link = r.result.invite_link || (r.result.username ? "https://t.me/" + r.result.username : "");
+      if (link) {
+        CHANNEL_LINK_CACHE = link;
+        return link;
+      }
+    }
+  } catch (e) {}
+  return "";
+}
+
+async function gateKeyboard() {
+  const rows = [];
+  const link = await channelLink();
+  if (link) rows.push([{ text: "📣 اشترك في القناة", url: link }]);
+  rows.push([{ text: "✅ تحققت، اشترك", callback_data: "check" }]);
+  return { inline_keyboard: rows };
+}
+
+async function isMember(userId) {
+  if (!CHANNEL_ID) return true;
+  if (!userId) return false;
+  try {
+    const r = await tg("getChatMember", { chat_id: CHANNEL_ID, user_id: userId });
+    if (!r || !r.ok || !r.result) return false;
+    const st = r.result.status;
+    return st === "creator" || st === "administrator" || st === "member";
+  } catch (e) {
+    return false;
+  }
+}
+
 const WELCOME = `<b>Pirlo Store</b> — 9 أدوات للربح من الإنترنت 💼
 
 أهلاً بيك 👋 أنا مساعد الصفحة. لكل أداة هقولك 3 حاجات: بتعمل إيه، الفلوس بتوصل منها إزاي، والواقع وخطرها.
@@ -247,6 +297,33 @@ async function onUpdate(u) {
     const msgId = cq.message?.message_id;
     if (!chatId) return;
 
+    const cqMember = await isMember(cq.from && cq.from.id);
+
+    if (data === "check") {
+      await tg("answerCallbackQuery", {
+        callback_query_id: cq.id,
+        text: cqMember ? "تم ✅" : "لسه مشتركش في القناة",
+        show_alert: !cqMember,
+      });
+      if (cqMember) {
+        await tg("editMessageText", {
+          chat_id: chatId, message_id: msgId, text: WELCOME,
+          parse_mode: "HTML", reply_markup: mainKeyboard(),
+          disable_web_page_preview: true,
+        });
+      }
+      return;
+    }
+
+    if (!cqMember) {
+      await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "اشترك في القناة الأول 📣", show_alert: true });
+      await tg("editMessageText", {
+        chat_id: chatId, message_id: msgId, text: GATE_TEXT,
+        reply_markup: await gateKeyboard(), disable_web_page_preview: true,
+      });
+      return;
+    }
+
     if (data === "back") {
       await tg("answerCallbackQuery", { callback_query_id: cq.id });
       await tg("editMessageText", {
@@ -285,6 +362,15 @@ async function onUpdate(u) {
   const chatId = m.chat.id;
   const text = String(m.text).trim();
   const cmd = text.split(/\s+/)[0].toLowerCase().replace(/@.*$/, "");
+
+  const member = await isMember(m.from && m.from.id);
+  if (!member) {
+    await tg("sendMessage", {
+      chat_id: chatId, text: GATE_TEXT,
+      reply_markup: await gateKeyboard(), disable_web_page_preview: true,
+    });
+    return;
+  }
 
   if (cmd === "/start" || cmd === "/help" || cmd === "/tools") {
     await tg("sendMessage", {
@@ -325,6 +411,8 @@ async function onUpdate(u) {
 
 async function handle(req, env) {
   BOT_TOKEN = (env && env.BOT_TOKEN) || "";
+  CHANNEL_ID = (env && env.CHANNEL_ID) || "";
+  CHANNEL_URL = (env && env.CHANNEL_URL) || "";
   const url = new URL(req.url);
 
   if (url.pathname === "/setup" && url.searchParams.get("key") === SETUP_KEY) {
