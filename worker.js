@@ -433,7 +433,23 @@ async function handle(req, env) {
         { command: "warn", description: "قبل أي فلوس — احذر" },
       ],
     });
-    return Response.json({ ok: true, me: me.result, webhook: hook, commands: cmds });
+    let gate = null;
+    if (CHANNEL_ID) {
+      const chat = await tg("getChat", { chat_id: CHANNEL_ID });
+      const probe = await tg("getChatMember", { chat_id: CHANNEL_ID, user_id: 1234567890 });
+      gate = {
+        channel_id: CHANNEL_ID,
+        chat_ok: !!(chat && chat.ok),
+        chat_title: chat && chat.result && chat.result.title,
+        chat_username: chat && chat.result && chat.result.username,
+        chat_error: chat && chat.description,
+        probe_ok: !!(probe && probe.ok),
+        probe_status: probe && probe.result && probe.result.status,
+        probe_error: probe && probe.description,
+        join_link: await channelLink(),
+      };
+    }
+    return Response.json({ ok: true, me: me.result, webhook: hook, commands: cmds, gate: gate });
   }
 
   if (url.pathname === "/" || url.pathname === "/health") {
