@@ -5,7 +5,7 @@
 const SITE = "https://pirlostore.github.io/";
 const CONTACT = "https://t.me/pirlo_vip1";
 const CHANNEL = "https://t.me/Pirlo555B";
-const SETUP_KEY = "pirlo_setup_9f2c1a7b";
+let SETUP_KEY = "";
 let BOT_TOKEN = "";
 let CHANNEL_ID = "";
 let CHANNEL_URL = "";
@@ -786,12 +786,13 @@ async function onUpdate(u) {
 
 async function handle(req, env) {
   BOT_TOKEN = (env && env.BOT_TOKEN) || "";
+  SETUP_KEY = (env && env.SETUP_KEY) || "";
   CHANNEL_ID = (env && env.CHANNEL_ID) || "";
   STORE = (env && env.CONTENT) || null;
   CHANNEL_URL = (env && env.CHANNEL_URL) || "";
   const url = new URL(req.url);
 
-  if (url.pathname === "/setup" && url.searchParams.get("key") === SETUP_KEY) {
+  if (url.pathname === "/setup" && SETUP_KEY && url.searchParams.get("key") === SETUP_KEY) {
     if (!BOT_TOKEN) return Response.json({ ok: false, error: "BOT_TOKEN env var missing" });
     const me = await tg("getMe", {});
     const hookUrl = `${url.origin}/hook`;
@@ -880,7 +881,7 @@ async function handle(req, env) {
 
   if (url.pathname === "/hook" && req.method === "POST") {
     const secret = req.headers.get("x-telegram-bot-api-secret-token");
-    if (secret !== SETUP_KEY) return new Response("forbidden", { status: 403 });
+    if (!SETUP_KEY || secret !== SETUP_KEY) return new Response("forbidden", { status: 403 });
     try {
       const update = await req.json();
       await onUpdate(update);
