@@ -4,6 +4,7 @@
 
 const SITE = "https://pirlostore.github.io/";
 const CONTACT = "https://t.me/pirlo_vip1";
+const CHANNEL = "https://t.me/Pirlo555B";
 const SETUP_KEY = "pirlo_setup_9f2c1a7b";
 let BOT_TOKEN = "";
 let CHANNEL_ID = "";
@@ -219,6 +220,9 @@ const WELCOME = `<b>Pirlo Store</b> — 9 أدوات للربح من الإنت�
 
 مفيش أرقام أرباح ولا وعود هنا 🚫 الدفع بيحصل فعلًا في بعض الأدوات، بس ناس كتير بتقول إن السحب اتأخر أو اترفض.
 
+📣 كل جديد وكل أداة بتنزل الأول على القناة: ${CHANNEL}
+🌐 الصفحة كلها هنا: ${SITE}
+
 اختار أداة من الزرار تحت، أو اكتب اسمها.`;
 
 const DEFAULT_WARN = `<b>قبل أي فلوس — خد بالك</b>
@@ -233,8 +237,17 @@ const DEFAULT_WARN = `<b>قبل أي فلوس — خد بالك</b>
 const FALLBACK = `مش متأكد إني فهمت قصدك. اكتب اسم الأداة (Honeygain, Pawns, Freecash, TimeBucks, Gemgala, HiFami, Blum, Hamster, 3Commas) أو اختار من الزرار تحت.
 
 لو عندك سؤال مش موجود هنا، كلم صاحب الصفحة على تيليجرام: ${CONTACT}
+القناة: ${CHANNEL} — والموقع: ${SITE}
 
 مفيش ربح مضمون في أي أداة، وكل حاجة هنا بتشرح الواقع مش بتبيع وهم.`;
+
+const CHANNEL_POSTS = {
+  "1": "مش كل حاجة بتقول «اربح ٥٠٠ جنيه في يوم» بتدفع.\n\nجمعت ٩ أدوات في مكان واحد، ومكتوب جنب كل واحدة ٤ حاجات: بتعمل إيه، الفلوس بتوصلك منها إزاي، حقيقتها إيه، وخطرها إيه.\n\nمن غير وعود ومن غير أرقام من عندي.\n\nالموقع: https://pirlostore.github.io/\nالبوت: https://t.me/Pirlo_555Bot",
+  "2": "ليه عملت الصفحة دي؟\n\nلأن أي حد بيدور على «الربح من الانترنت» بيقابل نفس الحاجات: تطبيق بيوعدك بـ ١٠ دولار وانت مش عارف تسحب، وقناة بتقولك سجل من لينكي وأنا هكسب.\n\nفي Pirlo Store كل أداة مكتوب جنبها ٤ حاجات:\n• بتعمل إيه بالظبط\n• الفلوس بتوصلك منها إزاي: الحد الأدنى للسحب، وهل PayPal شغال لمصر ولا لأ\n• الواقع منها إيه: الدخل صغير ولا معقول، والوصول للحد الأدنى بياخد قد إيه\n• خطرها إيه: بيانات، حظر، أو فلوس بتضيع\n\nوفيه قسم بالمخاطر. أهم سطر فيه: أي حاجة تقولك ادفع عشان تفتح السحب = نصب. السحب الحقيقي مش بيتدفع.\n\nابدأ بأداة واحدة بس، واتأكد من طريقة السحب لمصر قبل ما تسجل.\n\nالموقع: https://pirlostore.github.io/\nالقناة: https://t.me/Pirlo555B",
+  "3": "Gemgala: اللعبة اللي بتقولك ١٠٠ ألف جيم = ١٠ دولار.\n\nقبل ما تحمّل، اعرف الحقيقة:\n• ١٠,٠٠٠ جيم = ١ دولار، والحد الأدنى للسحب ١٠٠,٠٠٠ جيم يعني ١٠ دولار، عن طريق MetWallet\n• لازم تفعّل الوش قبل أي سحب\n• من غير دعوات، الجمع باللعب لوحده بطيء جدًا\n• ناس كتير بتقول السحب اتأخر أو اترفض، ومفيش دعم بيرد\n\nاللي بيكسب من اللعبة دي أغلبهم بيدعوا ناس، مش بيلعبوا. جرّبها كتسلية، مش كدخل.\n\nالتفاصيل كاملة على الموقع: https://pirlostore.github.io/\nالقناة: https://t.me/Pirlo555B",
+  "4": "لو شفت فيديو بيقولك «اكسب ٥٠٠ جنيه من لعبة في يوم» — اتفرج على ده الأول.\n\n٩ أدوات، ومكتوب جنب كل واحدة حقيقتها وخطرها قبل أي مكسب.\nhttps://pirlostore.github.io/\n\nالقناة: https://t.me/Pirlo555B",
+  "5": "٣ علامات إن اللي قدامك نصب:\n\n١. بيقولك ادفع عشان تفتح السحب، أو فعّل حسابك بمبلغ عشان تستلم أرباحك\n٢. بيوعدك برقم ثابت كل شهر من غير ما يقولك هتجيبها إزاي\n٣. بيبعتلك في الخاص يقولك «بوتك جاهز، ابعت المحفظة»\n\nالسحب الحقيقي مش بيتدفع. وأي حد بيوعدك برقم مضمون بيبيعلك وهم.\n\nالقايمة اللي فيها الأدوات الحقيقية وخطر كل واحدة: https://pirlostore.github.io/\nالقناة: https://t.me/Pirlo555B"
+};
 
 const ADMIN_USERNAME = "pirlo_vip1";
 const DEFAULT_HERO = "https://pirlostore.github.io/assets/hero.jpg";
@@ -351,11 +364,14 @@ function mainKeyboard(admin) {
   }
   rows.push([
     { text: "🌐 الموقع", url: SITE },
+    { text: "📣 القناة", url: CHANNEL },
+  ]);
+  rows.push([
     { text: "⚠️ خد بالك", callback_data: "warn" },
+    { text: "🖼 صورة الصفحة", callback_data: "hero" },
   ]);
   rows.push([
     { text: "💬 كلم صاحب الصفحة", url: CONTACT },
-    { text: "🖼 صورة الصفحة", callback_data: "hero" },
   ]);
   if (admin) rows.push([{ text: "⚙️ لوحة التحكم", callback_data: "adm:home" }]);
   return { inline_keyboard: rows };
@@ -366,8 +382,9 @@ function toolKeyboard(t) {
   if (t.link) rows.push([{ text: t.linkLabel + " ↗", url: t.link }]);
   rows.push([
     { text: "🌐 الموقع", url: SITE },
-    { text: "↩️ رجوع", callback_data: "back" },
+    { text: "📣 القناة", url: CHANNEL },
   ]);
+  rows.push([{ text: "↩️ رجوع", callback_data: "back" }]);
   return { inline_keyboard: rows };
 }
 
@@ -821,6 +838,39 @@ async function handle(req, env) {
     return Response.json({
       ok: true, me: me.result, webhook: hook, commands: cmds, gate: gate,
       kv: !!STORE, admin_id: (await adminId()) || null, tools: CONTENT.tools.length, probe,
+    });
+  }
+
+  if (url.pathname === "/publish" && req.method === "POST") {
+    const key = req.headers.get("x-publish-key") || "";
+    const expected = (env && env.PUBLISH_KEY) || "";
+    if (!expected || key !== expected) return new Response("forbidden", { status: 403 });
+    if (!CHANNEL_ID) return Response.json({ ok: false, error: "CHANNEL_ID missing" }, { status: 500 });
+    let body = {};
+    try { body = await req.json(); } catch (e) {}
+    const n = String(body.n || "");
+    const text = CHANNEL_POSTS[n];
+    if (!text) return Response.json({ ok: false, error: "unknown post" }, { status: 400 });
+    const doneKey = "pub:" + n;
+    const prev = STORE ? await STORE.get(doneKey) : null;
+    if (prev && !body.force) return Response.json({ ok: true, skipped: true, sent: JSON.parse(prev) });
+    const sent = await tg("sendMessage", {
+      chat_id: CHANNEL_ID, text: text, disable_web_page_preview: false,
+    });
+    if (!sent || !sent.ok) {
+      return Response.json({ ok: false, error: (sent && sent.description) || "send failed" }, { status: 502 });
+    }
+    const mid = sent.result.message_id;
+    let pin = null;
+    if (body.pin) {
+      pin = await tg("pinChatMessage", { chat_id: CHANNEL_ID, message_id: mid, disable_notification: true });
+    }
+    const record = { message_id: mid, link: "https://t.me/Pirlo555B/" + mid, at: Date.now() };
+    if (STORE) await STORE.put(doneKey, JSON.stringify(record));
+    return Response.json({
+      ok: true, post: n, sent: record,
+      pinned: !!(pin && pin.ok), pin_error: pin && pin.description,
+      welcome: { has_channel: WELCOME.indexOf(CHANNEL) > -1, has_site: WELCOME.indexOf(SITE) > -1 },
     });
   }
 
